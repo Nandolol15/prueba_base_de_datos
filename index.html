@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="./app/css/styles.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-LN+7fdVzj6u52u30Kp6M/trliBMCMKTyK833zpbD+pXdCLuTusPj697FH4R/5mcr" crossorigin="anonymous">
+    <title>Biblioteca</title>
+</head>
+
+<body class="p-4">
+
+    <h1 class="mb-4">Gestión de Préstamos</h1>
+
+    <!-- Formulario -->
+    <form id="prestamoForm" class="mb-4">
+        <input type="hidden" id="id_loan">
+
+        <div class="row g-3">
+            <div class="col-md-2">
+                <input type="number" class="form-control" id="id_user" placeholder="ID Usuario" required>
+            </div>
+            <div class="col-md-2">
+                <input type="text" class="form-control" id="isbn" placeholder="ISBN" required>
+            </div>
+            <div class="col-md-2">
+                <input type="date" class="form-control" id="loan_date" required>
+            </div>
+            <div class="col-md-2">
+                <input type="date" class="form-control" id="return_date" required>
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" id="status" required>
+                    <option value="">Estado</option>
+                    <option value="active">Activo</option>
+                    <option value="delivered">Devuelto</option>
+                    <option value="delayed">Retrasado</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">Guardar</button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Tabla -->
+    <table class="table table-bordered">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Usuario</th>
+                <th>Libro</th>
+                <th>Fecha Préstamo</th>
+                <th>Fecha Devolución</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="tablaPrestamos">
+            <!-- Datos dinámicos -->
+        </tbody>
+    </table>
+
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-ndDqU0Gzau9qJ1lfW4pNLlhNTkCfHzAVBReH9diLvGRem5+R9g2FzA8ZGN954O5Q"
+        crossorigin="anonymous"></script>
+
+    <script>
+        const apiURL = "http://localhost:3000/loans"; // Ajusta si la ruta es distinta
+
+        const tabla = document.getElementById("tablaPrestamos");
+        const form = document.getElementById("prestamoForm");
+
+        // Cargar datos
+        async function cargarPrestamos() {
+            const res = await fetch(apiURL);
+            const data = await res.json();
+            tabla.innerHTML = "";
+            data.forEach(p => {
+                tabla.innerHTML += `
+                    <tr>
+                        <td>${p.id_loan}</td>
+                        <td>${p.usuario}</td>
+                        <td>${p.libro}</td>
+                        <td>${p.loan_date}</td>
+                        <td>${p.return_date}</td>
+                        <td>${p.status}</td>
+                        <td>
+                            <button class="btn btn-warning btn-sm" onclick="editarPrestamo(${p.id_loan})">Editar</button>
+                            <button class="btn btn-danger btn-sm" onclick="eliminarPrestamo(${p.id_loan})">Eliminar</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // Guardar/Actualizar préstamo
+        form.addEventListener("submit", async e => {
+            e.preventDefault();
+            const prestamo = {
+                id_user: document.getElementById("id_user").value,
+                isbn: document.getElementById("isbn").value,
+                loan_date: document.getElementById("loan_date").value,
+                return_date: document.getElementById("return_date").value,
+                status: document.getElementById("status").value
+            };
+            const id = document.getElementById("id_loan").value;
+
+            if (id) {
+                await fetch(`${apiURL}/${id}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(prestamo)
+                });
+            } else {
+                await fetch(apiURL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(prestamo)
+                });
+            }
+            form.reset();
+            cargarPrestamos();
+        });
+
+        // Editar
+        async function editarPrestamo(id) {
+            const res = await fetch(`${apiURL}/${id}`);
+            const p = await res.json();
+            document.getElementById("id_loan").value = p.id_loan;
+            document.getElementById("id_user").value = p.id_user;
+            document.getElementById("isbn").value = p.isbn;
+            document.getElementById("loan_date").value = p.loan_date.split("T")[0];
+            document.getElementById("return_date").value = p.return_date.split("T")[0];
+            document.getElementById("status").value = p.status;
+        }
+
+        // Eliminar
+        async function eliminarPrestamo(id) {
+            if (confirm("¿Eliminar este préstamo?")) {
+                await fetch(`${apiURL}/${id}`, { method: "DELETE" });
+                cargarPrestamos();
+            }
+        }
+
+        // Inicializar
+        cargarPrestamos();
+    </script>
+</body>
+
+</html>
